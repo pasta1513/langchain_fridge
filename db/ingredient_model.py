@@ -1,8 +1,10 @@
 import enum
 import datetime
 
-from sqlalchemy import String, Integer, BigInteger, Enum, Date
+from sqlalchemy import String, Integer, BigInteger, Enum, Date, Numeric
 from sqlalchemy.orm import Mapped, mapped_column
+from decimal import Decimal
+
 
 from db.connection import Base
 
@@ -28,7 +30,7 @@ class IngredientType(str, enum.Enum):
 
 # 재료를 지우지 않고 상태값으로 관리해 소비/폐기 이력을 남김
 class IngredientStatus(str, enum.Enum):
-    STORED = "stored"      # 보관 중
+    STORED = "stored"      # 보관 중 (사용 가능, 사용 불가능)
     CONSUMED = "consumed"    # 다 먹음
     DISCARDED = "discarded"   # 버림 (상함, 기한 초과 등)
 
@@ -42,19 +44,30 @@ def _enum_values(e):
 class Ingredient(Base):
     __tablename__ = 'ingredient'
 
-    id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(
-        String(100), nullable=False, index=True)  # recipe_ingredient.name과 매칭
-    type: Mapped[IngredientType] = mapped_column(
-        # values_callable로 Enum의 값 문자열을 DB 컬럼 값으로 사용
-        Enum(IngredientType, values_callable=_enum_values), nullable=False
-    )
+    id: Mapped[int] = \
+        mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    name: Mapped[str] = \
+        mapped_column(String(100), nullable=False,
+                      index=True)  # recipe_ingredient.name과 매칭
+
+    type: Mapped[IngredientType] = \
+        mapped_column(
+            Enum(IngredientType, values_callable=_enum_values), nullable=False)
+    # values_callable로 Enum의 값 문자열을 DB 컬럼 값으로 사용
+
+    amount: Mapped[Decimal | None] = \
+        mapped_column(Numeric(10, 2),
+                      nullable=True)  # 남은 양 (단위 없이 숫자만, 모르면 NULL)
+
     purchase_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
-    use_date: Mapped[int] = mapped_column(
-        Integer, nullable=False)  # 구매일로부터 소비 기한까지 일수
-    status: Mapped[IngredientStatus] = mapped_column(
-        Enum(IngredientStatus, values_callable=_enum_values),
-        nullable=False,
-        default=IngredientStatus.STORED,  # 새로 등록한 재료는 기본 '보관 중'
-    )
+
+    expiry_date: Mapped[int] = \
+        mapped_column(Integer, nullable=False)  # 구매일로부터 소비 기한까지 일수
+
+    status: Mapped[IngredientStatus] = \
+        mapped_column(Enum(IngredientStatus, values_callable=_enum_values),
+                      nullable=False,
+                      default=IngredientStatus.STORED)  # 새로 등록한 재료는 기본 '보관 중'
+
+    # 재료/양을 비교하려면 unit 컬럼 추가 고려

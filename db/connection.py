@@ -20,9 +20,5 @@ SessionLocal = sessionmaker(bind=engine)
 
 # 세션을 빌려주고 사용이 끝나면 반드시 닫아주는 제너레이터 (Depends 등에서 사용)
 def get_db():
-    db = SessionLocal()
-
-    try:
+    with SessionLocal() as db:
         yield db
-    finally:  # 중간에 예외가 나도 세션을 닫아 커넥션 누수를 막음
-        db.close()

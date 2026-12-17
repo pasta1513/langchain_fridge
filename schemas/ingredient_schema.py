@@ -1,7 +1,8 @@
 import datetime
 from typing import Annotated
+from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field, model_validator
 
 from db.ingredient_model import IngredientType, IngredientStatus
 
@@ -18,20 +19,37 @@ class IngredientCreate(BaseModel):
     name: IngredientName
     type: IngredientType = Field(description='재료 분류')
     purchase_date: datetime.date = Field(
-        description='구매일(YYYY-MM-DD). 언급이 없으면 오늘')
-    use_date: int = Field(ge=0, description='구매일로부터 소비 기한까지 남은 일수')
+        description='구매일(YYYY-MM-DD). 언급 없으면 오늘')
+    amount: Decimal = Field(default=Decimal('1'), ge=0,
+                            max_digits=10, decimal_places=2, description="보유량")
+    shelf_life_days: int | None = Field(
+        default=None, ge=0, description='구매일 기준 평균 보관 가능 일수')
+    expiry_date: datetime.date | None = Field(
+        default=None, description='사용자가 직접 말한 소비 기한(YYYY-MM-DD)')
 
+    # 모든 필드 검사가 끝난 뒤 실행되는 추가 검사 함수
+    @model_validator(mode='after')
+    def _resolve_expiry_date(self):
+        # 보관 가능 일수만 주어지면 구매일 기준으로 소비 기한 날짜를 계산해 저장한다
+        if self.expiry_date is None:
+            if self.shelf_life_days is None:
+                raise ValueError('shelf_life_days와 expiry_date 중 하나는 필요합니다')
+            self.expiry_date = self.purchase_date + \
+                datetime.timedelta(days=self.shelf_life_days)
+        if self.expiry_date < self.purchase_date:
+            raise ValueError('소비 기한은 구매일보다 앞설 수 없습니다')
+        return self
 
 # 재료 수정 입력값: id 외에는 모두 선택값이라 바꿀 필드만 보내면 됨
+
+
 class IngredientUpdate(BaseModel):
     id: int = Field(description='수정할 재료 id')
-    name: IngredientName | None = None
-    type: IngredientType | None = None
-    purchase_date: datetime.date | None = None
-    use_date: int | None = Field(default=None, ge=0)
     status: IngredientStatus | None = Field(
         default=None, description='다 먹었으면 consumed, 버렸으면 discarded'
     )
+    amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=10, decimal_places=2, description="변경할 보유량")
 
 
 # DB에서 조회한 재료를 응답용으로 변환하는 스키마
@@ -43,14 +61,9 @@ class IngredientRead(BaseModel):
     name: str
     type: IngredientType
     purchase_date: datetime.date
-    use_date: int
+    expiry_date: datetime.date
     status: IngredientStatus
-
-    @computed_field
-    @property
-    # DB에 저장하지 않고 구매일 + 기한 일수로 계산해 응답에 포함되는 소비기한
-    def expiry_date(self) -> datetime.date:
-        return self.purchase_date + datetime.timedelta(days=self.use_date)
+    amount: Decimal
 
     @computed_field
     @property

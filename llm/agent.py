@@ -1,18 +1,31 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
+from langchain.agents.middleware import HumanInTheLoopMiddleware
 
-from llm_config import get_llm
+from langgraph.checkpoint.memory import InMemorySaver
 
-llm = get_llm()  # 공통 설정으로 Bedrock LLM 생성
+from llm.llm_config import get_llm
+from datetime import date
 
-# LLM에 도구를 붙여 스스로 판단·호출하게 하는 에이전트 (tools·프롬프트 연결 예정)
+llm = get_llm()
+
+SYSTEM_PROMPT = f'''
+    오늘의 날짜는 {date.today().isoformat()}이다.
+'''
+
+TOOLS = [
+
+]
+
 agent = create_agent(
     model=llm,
+    tools=TOOLS,
+    system_prompt=SYSTEM_PROMPT,
+    # 도구 실행 전에 사람에게 승인을 받도록 중간에 끼워 넣는 장치
+    middleware=[
+        HumanInTheLoopMiddleware(
+
+        )
+    ], checkpointer=InMemorySaver()
 )
-
-
-# 에이전트 역할·규칙을 정의할 프롬프트 템플릿 (메시지 작성 예정)
-PROMPT = ChatPromptTemplate([
-
-])
