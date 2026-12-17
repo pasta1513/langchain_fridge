@@ -14,10 +14,5 @@ engine = create_engine(DATABASE_URL, echo=False) # 로그 찍을 거면 True
 SessionLocal = sessionmaker(bind=engine)
 
 def get_db():
-    db = SessionLocal()
-
-    try:
+    with SessionLocal() as db:
         yield db
-    finally:
-        print('db 닫을게염')
-        db.close()

@@ -24,7 +24,7 @@ class IngredientType(str, enum.Enum):
     ETC        = "etc"         # 기타: 맛술, 와인, 젤라틴 등
 
 class IngredientStatus(str, enum.Enum):
-    STORED    = "stored"      # 보관 중
+    STORED    = "stored"      # 보관 중 (사용 가능, 사용 불가능)
     CONSUMED  = "consumed"    # 다 먹음
     DISCARDED = "discarded"   # 버림 (상함, 기한 초과 등)
 
@@ -47,3 +47,4 @@ class Ingredient(Base):
         nullable=False,
         default=IngredientStatus.STORED,
     )
+    # 재료/양을 비교하려면 unit 컬럼 추가도 고려!
