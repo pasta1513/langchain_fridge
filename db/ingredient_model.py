@@ -1,7 +1,8 @@
 import enum, datetime
 
-from sqlalchemy import String, Integer, BigInteger, Enum, Date
+from sqlalchemy import String, BigInteger, Enum, Date, Numeric
 from sqlalchemy.orm import Mapped, mapped_column
+from decimal import Decimal
 
 from db.connection import Base
 
@@ -38,8 +39,9 @@ class Ingredient(Base):
     type: Mapped[IngredientType] = mapped_column(
         Enum(IngredientType, values_callable=_enum_values), nullable=False
     )
+    amount: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=1)
     purchase_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
-    use_date: Mapped[int] = mapped_column(Integer, nullable=False)  # 구매일로부터 소비 기한까지 일수
+    expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False, index=True)  # 소비 기한
     status: Mapped[IngredientStatus] = mapped_column(
         Enum(IngredientStatus, values_callable=_enum_values),
         nullable=False,
