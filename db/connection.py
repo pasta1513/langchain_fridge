@@ -13,6 +13,6 @@ class Base(DeclarativeBase):
 engine = create_engine(DATABASE_URL, echo=False) # 로그 찍을 거면 True
 SessionLocal = sessionmaker(bind=engine)
 
-def get_db():
-    with SessionLocal() as db:
-        yield db
+# def get_db():
+#     with SessionLocal() as db:
+#         yield db

@@ -17,8 +17,8 @@ class IngredientCreate(BaseModel):
     type: IngredientType = Field(description='재료 분류')
     purchase_date: datetime.date = Field(description='구매일(YYYY-MM-DD). 언급이 없으면 오늘')
     amount: Decimal = Field(default=Decimal('1'), ge=0, max_digits=8, decimal_places=2, description='보유량')
-    shelf_life_days: int | None = Field(default=None, ge=0, description='구매일 기준 평균 보관 가능 일수')
-    expiry_date: datetime.date | None = Field(default=None, description='사용자가 직접 말한 소비 기한(YYYY-MM-DD)')
+    shelf_life_days: int = Field(ge=0, description='구매일 기준 평균 보관 가능 일수. 사용자가 말하지 않아도 직접 추정해서 넣는다. 예. 양파 30. 두부 5. 우유 7.')
+    expiry_date: datetime.date | None = Field(default=None, description='사용자가 소비 기한을 직접 말하지 않은 경우에는 구매일에 평균 보관 가능 일수를 더해서 계산한다.(YYYY-MM-DD)')
 
     @model_validator(mode='after')
     def _resolve_expiry_date(self):
