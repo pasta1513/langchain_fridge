@@ -1,4 +1,5 @@
-from datetime import date
+import json
+from datetime import date, timedelta
 
 from decimal import Decimal
 
@@ -6,9 +7,10 @@ from typing import Optional
 from langchain_core.tools import tool
 
 from db.ingredient_model import IngredientType, IngredientStatus, Ingredient
-from schemas.ingredient_schema import IngredientCreate, IngredientUpdate
+from schemas.ingredient_schema import IngredientCreate, IngredientUpdate, IngredientRead
 
 from db.connection import SessionLocal
+from sqlalchemy import select
 
 
 # @tool: 함수를 LLM 에이전트가 호출할 수 있는 도구로 등록 (docstring·인자가 도구 설명이 됨)
@@ -17,8 +19,8 @@ def create_ingre(  # 냉장고에 재료 등록
         name: str,
         type: IngredientType,
         purchase_date: date,
-        shelf_life_days: Optional[int] = None,
-        expiry_date: Optional[date] = None,
+        shelf_life_days: int,
+        expiry_date: int,
         amount: Decimal = Decimal('1')) -> int:
     """
         재료에 대한 정보를 구조화하여 한 번에 추출하여 저장한다.
@@ -57,10 +59,24 @@ def get_ingre(id: int) -> dict:  # 재료 하나 상세 조회
         Args:
             id: 조회할 재료의 id.
     '''
+    # db.get으로 객체 가져옴 -> None이면 없다고 하기, 있으면 IngredientRead에 맞게 변환 후 반환
+    with SessionLocal() as db:
+        ingre = db.get(Ingredient, id)
+        if ingre is None:
+            return f'id={id}인 재료 없어요. search_ingre로 찾아보세요.'
+
+        result = IngredientRead(id=ingre.id,
+                                name=ingre.name,
+                                type=ingre.type,
+                                purchase_date=ingre.purchase_date,
+                                expiry_date=ingre.expiry_date,
+                                status=ingre.status,
+                                amount=ingre.amount)
+    return result.model_dump_json()
 
 
-@tool
-def search_ingre(name: Optional[str] = None,  # 조건으로 재료 목록 검색
+@tool(parse_docstring=True)
+def search_ingre(name: Optional[str] = None,  # 조건으로 재료 목록 검색 = 전체 조회
                  type: Optional[IngredientType] = None,
                  expires_within_days: Optional[int] = None,
                  status: Optional[IngredientStatus] = IngredientStatus.STORED) -> list[dict]:
@@ -75,6 +91,30 @@ def search_ingre(name: Optional[str] = None,  # 조건으로 재료 목록 검�
             expires_within_days: 오늘부터 N일 안에 소비 기한이 끝나는 재료만 찾는다. 이미 기한이 지난 재료도 포함한다.
             status: stored(보관 중), consumed(다 먹음), discarded(버림). 비우면 전체.
     '''
+    stmt = select(Ingredient.id, Ingredient.name, Ingredient.type,
+                  Ingredient.expiry_date, Ingredient.status)
+
+    if name:
+        stmt.where(Ingredient.name.contains(name))
+    if type:
+        stmt.where(Ingredient.type.contains(type))
+    if expires_within_days:
+        limit_date = date.today() + timedelta(days=expires_within_days)  # 날짜 계산은 파이썬이 함
+        stmt.where(Ingredient.expiry_date <= limit_date)
+    if status:
+        stmt.where(Ingredient.status.contains(status))
+
+    stmt = stmt.order_by(Ingredient.expiry_date.desc())
+
+    with SessionLocal() as db:
+        rows = db.execute(stmt).all()
+
+        if not rows:
+            return '조건에 맞는 재료가 없습니다.'
+
+        ingres = [{'id': r.id, 'name': r.name, 'type': r.type, 'expiry_date': r.expiry_date, 'status': r.status}
+                  for r in rows]
+        return json.dumps(ingres, ensure_ascii=False, default=str)
 
 
 @tool(args_schema=IngredientUpdate)

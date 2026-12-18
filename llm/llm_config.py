@@ -1,5 +1,8 @@
 import os
 from langchain_aws import ChatBedrockConverse
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def get_llm(temp: float = 0.5):

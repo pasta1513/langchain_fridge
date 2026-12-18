@@ -62,8 +62,8 @@ class Ingredient(Base):
 
     purchase_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
 
-    expiry_date: Mapped[int] = \
-        mapped_column(Integer, nullable=False)  # 구매일로부터 소비 기한까지 일수
+    expiry_date: Mapped[datetime.date] = mapped_column(
+        Date, nullable=False)  # 구매일로부터 소비 기한까지 일수
 
     status: Mapped[IngredientStatus] = \
         mapped_column(Enum(IngredientStatus, values_callable=_enum_values),
