@@ -6,12 +6,25 @@ def create_ingre(user_msg: str):
 
     return res
 
-def get_ingre(id: int):
+def get_ingre(user_msg: str):
     agent = build_agent(None)
-    res = agent.invoke({'messages':[{'role':'user', 'content':f'id={id} 재료 정보 알려줘'}]})
+    res = agent.invoke({'messages':[{'role':'user', 'content':user_msg}]})
+    
     return res
 
 def search_ingre(user_msg: str):
+    agent = build_agent(None)
+    res = agent.invoke({'messages':[{'role':'user', 'content':user_msg}]})
+
+    return res
+
+def update_ingre(user_msg: str):
+    agent = build_agent(None)
+    res = agent.invoke({'messages':[{'role':'user', 'content':user_msg}]})
+
+    return res
+
+def delete_ingre(user_msg: str):
     agent = build_agent(None)
     res = agent.invoke({'messages':[{'role':'user', 'content':user_msg}]})
 

@@ -41,7 +41,7 @@ def create_ingre(name: str,
         return ingredient.id
 
 @tool
-def get_ingre(id: int) -> dict:
+def get_ingre(id: int) -> str:
     '''
         재료 하나의 상세 내용(타입, 구매일, 소비 기한(YYYY-MM-DD), 양, 상태)을 반환한다.
         재료 id를 모르면 먼저 search_ingre으로 찾는다.
@@ -64,7 +64,7 @@ def get_ingre(id: int) -> dict:
 def search_ingre(name: Optional[str] = None,
                  type: Optional[IngredientType] = None,
                  expires_within_days: Optional[int] = None,
-                 status: Optional[IngredientStatus] = IngredientStatus.STORED) -> list[dict]:
+                 status: Optional[IngredientStatus] = IngredientStatus.STORED) -> str:
     '''
         조건에 맞는 재료 목록(id, 재료명, 타입, 소비 기한, 상태)을 반환한다.
         재료 id를 모를 때 가장 먼저 사용한다. 상세 내용은 get_ingre으로 조회한다.
@@ -74,21 +74,21 @@ def search_ingre(name: Optional[str] = None,
             name: 재료명. 일부만 일치해도 찾는다.
             type: 재료 분류.
             expires_within_days: 오늘부터 N일 안에 소비 기한이 끝나는 재료만 찾는다. 이미 기한이 지난 재료도 포함한다.
-            status: stored(보관 중), consumed(다 먹음), discarded(버림). 비우면 전체.
+            status: stored(보관 중), consumed(다 먹음), discarded(버림). 비우면 보관 중.
     '''
     stmt = select(Ingredient.id, Ingredient.name, Ingredient.type,
                   Ingredient.expiry_date, Ingredient.status)
     if name:
         stmt = stmt.where(Ingredient.name.contains(name))
     if type:
-        stmt = stmt.where(Ingredient.type.contains(type))
-    if expires_within_days:
+        stmt = stmt.where(Ingredient.type == type)
+    if expires_within_days is not None:
         limit_date = date.today() + timedelta(days=expires_within_days) #날짜 계산은 파이썬이 한 다음에 sql로 넘김
         stmt = stmt.where(Ingredient.expiry_date <= limit_date)
     if status:
-        stmt = stmt.where(Ingredient.status.contains(status))
+        stmt = stmt.where(Ingredient.status == status)
 
-    stmt = stmt.order_by(Ingredient.name.desc())
+    stmt = stmt.order_by(Ingredient.name.asc())
         
     with SessionLocal() as db:
         rows = db.execute(stmt).all()
@@ -104,7 +104,7 @@ def search_ingre(name: Optional[str] = None,
 @tool(args_schema=IngredientUpdate)
 def update_ingre(id: int,   
                  amount: Optional[Decimal] = None,
-                 status: Optional[IngredientStatus] = None) -> dict:
+                 status: Optional[IngredientStatus] = None) -> str:
     '''
         재료의 기본 정보(남은 양, 상태)를 수정한다.
         바꿀 항목만 값을 넣고 나머지는 비워 둔다.
@@ -114,9 +114,40 @@ def update_ingre(id: int,
             amount: 보유하고 있는 재료의 양.
             status: 재료 상태. 다 먹었으면 consumed, 버렸으면 discarded.
     '''
+    updates = {
+        'amount': amount,
+        'status': status
+    }
+    updates = {k: v for k, v in updates.items() if v is not None}
+    if not updates:
+        return '변경 사항이 없습니다. 바꿀 하나 이상 넣어주세요.'
+
+    with SessionLocal() as db:
+        ingre = db.get(Ingredient, id)
+        if ingre is None:
+            return f'id={id}인 재료가 없습니다. search_ingre로 찾아보세요.'
+
+        changes, unchanged = [], []
+        for k, v in updates.items():
+            origin_value = getattr(ingre, k)
+            if origin_value == v:
+                unchanged.append(k)
+                continue
+            setattr(ingre, k, v)
+            changes.append(k)
+
+        if not changes:
+            return (f'id={ingre.id}인 재료에서 변경된 내용이 없습니다.'
+                    f'\n기존 값과 모두 동일: {', '.join(unchanged)}')
+        db.commit()
+
+    result = f'id={id} 재료의 [{', '.join(changes)}]에 해당하는 값들이 수정되었습니다.'
+    if unchanged:
+        result += f'\nid={id} 재료의 [{', '.join(unchanged)}]에 해당하는 값들은 수정되지 않았습니다.'
+    return result
 
 @tool
-def delete_ingre(id: int) -> int:
+def delete_ingre(id: int) -> str:
     '''
         재료 하나를 삭제한다. 되돌릴 수 없으므로 삭제할 재료의 이름을 먼저 확인한다.
         잘못 등록한 재료를 지울 때만 사용한다.
@@ -125,3 +156,11 @@ def delete_ingre(id: int) -> int:
         Args:
             id: 삭제할 재료의 id.
     '''
+    with SessionLocal() as db:
+        ingre = db.get(Ingredient, id)
+        if ingre is None:
+            return f'id={id}인 재료가 없습니다. search_ingre로 찾아보세요.'
+        db.delete(ingre)
+        db.commit()
+        
+    return f'id={id}인 재료를 삭제했습니다.'
