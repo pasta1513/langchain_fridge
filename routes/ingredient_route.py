@@ -39,4 +39,5 @@ def update_ingre(id: int, req: str):
 def delete_ingre(id: int):
     # res = ingredient_tools.delete_ingre.invoke({'id': id})
     # return res['messages'][-1].content
-    return ingredient_tools.delete_ingre.invoke({'id': id})
+    # return ingredient_tools.delete_ingre.invoke({'id': id})
+    return agent_service.run_agent(f'id={id}인 재료를 삭제해줘')

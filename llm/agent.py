@@ -24,6 +24,7 @@ def _system_prompt() -> str:
         - 답변은 한국어로 간결하게 한다.
         - 도구 호출에 실패했을 시 설명만 하지 말고 고쳐서 즉시 다시 호출한다.
 
+        - 레시피 요청 시 반드시 create_recipe를 호출해야 한다. 저장 없이 레시피를 텍스트로만 답하지 않는다. 저장 결과의 id를 답변에 포함한다.
         - 레시피를 만들어 달라고 하면 먼저 search_ingre로 보관 중(stored)인 재료를 조회한다.
         - 조회된 재료만으로(소금·설탕·간장 같은 기본 양념은 예외) 레시피를 직접 구성한 뒤 create_recipe로 저장한다.
         - 소비 기한이 임박한 재료를 우선 사용한다.
@@ -37,8 +38,18 @@ def build_agent(checkpointer=None):
         middleware=[
             HumanInTheLoopMiddleware(
                 interrupt_on={
-                    'update_ingre': {'allowed_decisions':['approve', 'edit', 'reject']},
-                    'delete_ingre': {'allowed_decisions':['approve', 'reject']}
+                    'update_ingre': {
+                        'allowed_decisions':['approve', 'edit', 'reject']
+                    },
+                    'delete_ingre': {
+                        'allowed_decisions':['approve', 'reject']
+                    },
+                    'update_recipe': {
+                        'allowed_decisions':['approve', 'edit', 'reject']
+                    },
+                    'delete_recipe': {
+                        'allowed_decisions':['approve', 'reject']
+                    }
                 }
             )
         ],

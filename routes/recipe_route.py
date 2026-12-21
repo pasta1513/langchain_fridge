@@ -38,4 +38,5 @@ def update_recipe(id: int, req: str):
 def delete_recipe(id: int):
     # res = recipe_tools.delete_recipe.invoke({'id':id})
     # return res['messages'][-1].content
-    return recipe_tools.delete_recipe.invoke({'id': id})
+    # return recipe_tools.delete_recipe.invoke({'id': id})
+    return agent_service.run_agent(f'id={id}인 레시피를 삭제해줘')
