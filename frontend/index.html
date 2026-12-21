@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>냉장고 비서</title>
+  <meta name="description" content="산 재료를 말로 알려주면 분류와 소비기한을 정리하고, 기한이 가까운 재료부터 챙겨 주는 냉장고 관리 서비스">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='7' y='5' width='24' height='32' rx='7' fill='%23EB3A2B'/><path d='M7 16.5h24' stroke='%23fff' stroke-width='2'/><path d='M12.5 9.5v3M12.5 21v7' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/><path d='M31 1.5c.6 4 1.9 5.3 5.9 5.9-4 .6-5.3 1.9-5.9 5.9-.6-4-1.9-5.3-5.9-5.9 4-.6 5.3-1.9 5.9-5.9z' fill='%23FFC531' stroke='%23fff' stroke-width='1.6'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body data-page="home">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- ============ 공통 헤더 ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="hd-inner">
+      <a class="brand" href="#home" aria-label="냉장고 비서 홈">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text"><strong>냉장고 비서</strong><small>AI Fridge Assistant</small></span>
+      </a>
+      <nav class="gnav" id="gnav" aria-label="주요 메뉴">
+        <span class="gnav-ink" aria-hidden="true"></span>
+        <a href="#home" data-nav="home">홈</a>
+        <a href="#fridge" data-nav="fridge">내 냉장고<em class="nav-count" id="fridgeBadge" hidden></em></a>
+        <a href="#recipe" data-nav="recipe">레시피</a>
+      </nav>
+      <div class="hd-tools">
+        <div class="server-pill" id="statusCard" data-server-pill data-state="checking" title="백엔드 서버 연결 상태"><span class="dot"></span><span id="statusText">연결 확인 중</span></div>
+        <button class="hd-search" id="openSearch" type="button"><i data-icon="search"></i><span>재료 검색</span><kbd>/</kbd></button>
+        <div class="pop-wrap">
+          <button class="hd-btn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false"><i data-icon="more"></i></button>
+          <div class="popover menu-pop" id="menuPop" hidden>
+            <button data-menu="search"><i data-icon="search"></i>검색<kbd>/</kbd></button>
+            <button data-menu="guide"><i data-icon="help"></i>이용 가이드</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="sys-banner" id="sysBanner" hidden>
+    <div class="sys-inner"><i data-icon="alert"></i><span>서버에 연결할 수 없어요. 백엔드 서버가 켜져 있는지 확인해 주세요. 화면의 저장된 정보는 그대로 볼 수 있어요.</span><button id="sysRetry" type="button">다시 연결</button></div>
+  </div>
+
+  <main id="main" class="page page-home">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="home-hero" id="home">
+      <div class="hero-copy">
+        <p class="eyebrow"><span id="todayText"></span><span class="eyebrow-line"></span>Kitchen Journal</p>
+        <h1 class="display" id="homeTitle">오늘의 냉장고,<br><em>무엇이 남아 있나요?</em></h1>
+        <p class="lead" id="homeSub">산 재료를 말로 알려주면 분류와 소비기한을 정리하고, 기한이 가까운 재료부터 챙겨 드려요.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="#concierge" data-chat-prefill=""><i data-icon="chat"></i>AI 비서에게 말하기</a>
+          <button class="btn btn-line btn-lg" type="button" data-sync><i data-icon="refresh"></i>냉장고 불러오기</button>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="false">
+        <figure class="hero-photo hp-main" data-parallax="0.05"><span class="hp-img" data-photo="board" data-w="1400"></span></figure>
+        <figure class="hero-photo hp-sub" data-parallax="-0.08"><span class="hp-img" data-photo="spread" data-w="700"></span></figure>
+        <div class="hero-badge" aria-hidden="true"><span>Fresh</span><b>Today</b></div>
+      </div>
+
+      <!-- 메인 비주얼 위 소비기한 패널 -->
+      <aside class="hero-alert" aria-label="소비기한 확인이 필요한 재료">
+        <div class="ha-group is-expired">
+          <header class="ha-head"><b>소비기한 지난 재료</b><span class="ha-count" id="homeExpiredCount"></span></header>
+          <ul class="ha-list" id="homeExpired"></ul>
+        </div>
+        <div class="ha-group is-soon">
+          <header class="ha-head"><b>3일 이내 재료</b><span class="ha-count" id="homeSoonCount"></span></header>
+          <ul class="ha-list" id="homeSoon"></ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===================== AI CONCIERGE ===================== -->
+    <section class="concierge" id="concierge" aria-labelledby="cgTitle">
+      <div class="cg-glow" aria-hidden="true"></div>
+      <div class="cg-side" data-reveal>
+        <p class="eyebrow light"><i data-icon="spark"></i>AI Concierge</p>
+        <h2 class="display-md" id="cgTitle">말 한마디로<br>냉장고를 정리해요</h2>
+        <p class="cg-lead">산 재료를 평소 말투로 알려 주세요. 냉장고 비서가 분류와 소비기한을 챙겨 드려요.</p>
+        <ol class="cg-prompts" id="quickChips">
+          <li><button class="suggest" type="button" data-prompt="어제 마트에서 양파 2개랑 두부 샀어."><span class="n num">01</span><span class="t"><b>장 본 재료 등록</b><small>어제 마트에서 양파 2개랑 두부 샀어.</small></span><i data-icon="arrow"></i></button></li>
+          <li><button class="suggest" type="button" data-prompt="냉장고에 있는 채소 보여줘."><span class="n num">02</span><span class="t"><b>보관 중인 재료 확인</b><small>냉장고에 있는 채소 보여줘.</small></span><i data-icon="arrow"></i></button></li>
+          <li><button class="suggest" type="button" data-prompt="양파 다 먹었어."><span class="n num">03</span><span class="t"><b>다 먹은 재료 정리</b><small>양파 다 먹었어.</small></span><i data-icon="arrow"></i></button></li>
+          <li><button class="suggest" type="button" data-prompt="냉장고에 있는 재료로 레시피 만들어줘."><span class="n num">04</span><span class="t"><b>레시피 만들기</b><small>냉장고에 있는 재료로 레시피 만들어줘.</small></span><i data-icon="arrow"></i></button></li>
+        </ol>
+      </div>
+
+      <div class="cg-slot" id="chatSlot" data-reveal style="--d:.1s">
+      <div class="cg-docked-note">
+        <i data-icon="chat"></i>
+        <p><b>채팅창이 오른쪽 아래에 열려 있어요</b>대화 내용은 그대로 이어져요.</p>
+        <button class="btn btn-glass sm" type="button" data-chat-undock>여기서 보기</button>
+      </div>
+      <article class="cg-chat tile-chat" id="chatBox">
+        <header class="chat-top">
+          <div class="chat-id">
+            <div class="bot-wrap" id="headBot"></div>
+            <div><strong>냉장고 비서</strong><span class="chat-state" id="chatState">산 재료를 말로 알려주세요</span></div>
+          </div>
+          <div class="chat-top-actions">
+            <button class="btn btn-glass sm" id="newChatBtn" type="button" title="대화 지우기"><i data-icon="refresh"></i>새 대화</button>
+            <button class="icon-btn chat-dock-close" type="button" data-chat-undock aria-label="채팅창 닫기"><i data-icon="x"></i></button>
+          </div>
+        </header>
+
+        <div class="chat-scroll" id="chatScroll">
+          <div class="welcome" id="chatHero">
+            <div class="msg msg-ai">
+              <div class="avatar" data-bot></div>
+              <div class="msg-col">
+                <div class="bubble">
+                  <p>안녕하세요, 냉장고 비서예요.</p>
+                  <p>“어제 양파 2개 샀어”처럼 말해 주시면 분류와 소비기한까지 정리해 둘게요. 보관 중인 재료도 물어보세요.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </div>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <textarea id="chatInput" rows="1" placeholder="예) 오늘 우유 1팩이랑 계란 10개 샀어" aria-label="메시지 입력"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="전송" disabled><i data-icon="send"></i></button>
+        </form>
+        <p class="composer-hint">Enter 전송 · Shift+Enter 줄바꿈</p>
+      </article>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         02 내 냉장고
+         ===================================================== -->
+    <section class="one-sec band" id="fridge" aria-labelledby="frTitle">
+      <header class="sec-intro">
+        <div class="si-text">
+          <p class="si-eyebrow"><span class="si-num">02</span>My Fridge</p>
+          <h2 class="si-title" id="frTitle">내 냉장고</h2>
+          <p class="si-desc">보관 중인 재료와 소비기한을 한곳에서 관리해요. <span class="si-meta" id="ingreHeadNote"></span></p>
+        </div>
+        <div class="si-actions">
+          <button class="btn btn-line" id="ingreSyncBtn" type="button"><i data-icon="refresh"></i>냉장고 불러오기</button>
+          <button class="btn btn-primary" type="button" data-focus-add><i data-icon="plus"></i>재료 추가</button>
+        </div>
+      </header>
+
+      <div class="fr-top">
+        <section class="fr-add" id="ingreAdd" aria-label="재료 추가">
+          <form class="add-bar" id="ingreAddForm" autocomplete="off">
+            <span class="add-ic"><i data-icon="cart"></i></span>
+            <label class="add-field">
+              <span class="add-label">재료 추가</span>
+              <input type="text" id="ingreAddInput" placeholder="예) 오늘 우유 1팩이랑 계란 10개 샀어" aria-label="추가할 재료를 문장으로 입력">
+            </label>
+            <button class="btn btn-primary" type="submit"><i data-icon="plus"></i>냉장고에 넣기</button>
+          </form>
+          <div class="add-hints">
+            <span>이렇게 말해 보세요</span>
+            <button type="button" data-add-hint="어제 마트에서 양파 2개랑 두부 한 모 샀어">양파 2개랑 두부 한 모</button>
+            <button type="button" data-add-hint="오늘 우유 1팩이랑 계란 10개 샀어">우유 1팩, 계란 10개</button>
+            <button type="button" data-add-hint="돼지고기 앞다리살 600g 샀는데 소비기한은 3일 뒤야">돼지고기 600g, 기한 직접 말하기</button>
+          </div>
+          <div class="ai-result" id="ingreAddResult" hidden></div>
+        </section>
+      </div>
+
+      <div class="fr-board" id="ingreBoard" aria-label="재료 목록">
+        <div class="fr-toolbar">
+          <div class="search-field"><i data-icon="search"></i><input type="search" id="ingreFilterInput" placeholder="재료 이름 또는 분류 검색" aria-label="재료 검색"></div>
+          <div class="segmented" id="ingreStatusSeg" role="group" aria-label="보관 상태 필터">
+            <button type="button" class="is-active" data-status="all">전체<span class="cnt num"></span></button>
+            <button type="button" data-status="urgent">임박<span class="cnt num"></span></button>
+            <button type="button" data-status="expired">경과<span class="cnt num"></span></button>
+            <button type="button" data-status="done">소진<span class="cnt num"></span></button>
+          </div>
+          <div class="tb-right">
+            <div class="dropdown" id="ingreSortDd">
+              <button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false"><i data-icon="sort"></i><span class="dd-label">기한 구역별</span><i data-icon="down"></i></button>
+              <div class="dd-menu" role="listbox" aria-label="정렬">
+                <button type="button" role="option" class="is-active" aria-selected="true" data-value="expiry">기한 구역별<small>지남 · 3일 · 이번 주 · 여유</small></button>
+                <button type="button" role="option" data-value="type" data-label="분류별">분류별<small>채소, 육류, 유제품…</small></button>
+                <button type="button" role="option" data-value="name" data-label="이름순">이름순<small>가나다 순서</small></button>
+                <button type="button" role="option" data-value="recent" data-label="최근 구매순">최근 구매순<small>최근에 산 재료부터</small></button>
+              </div>
+            </div>
+            <div class="segmented icon-seg" id="ingreViewSeg" role="group" aria-label="보기 방식">
+              <button type="button" class="is-active" data-view-mode="grid" aria-label="카드 보기"><i data-icon="grid"></i></button>
+              <button type="button" data-view-mode="list" aria-label="목록 보기"><i data-icon="list"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="chips" id="ingreTypeChips"></div>
+        <div class="list-meta" id="ingreSourceNote"></div>
+        <div class="ingre-board" id="ingreGrid"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         03 레시피
+         ===================================================== -->
+    <section class="one-sec" id="recipe" aria-labelledby="rcTitle">
+      <header class="sec-intro">
+        <div class="si-text">
+          <p class="si-eyebrow"><span class="si-num">03</span>Recipes</p>
+          <h2 class="si-title" id="rcTitle">레시피</h2>
+          <p class="si-desc">냉장고에 있는 재료로 레시피를 만들고 저장해요. 기한이 가까운 재료를 먼저 써요. <span class="si-meta" id="recipeHeadNote"></span></p>
+        </div>
+        <div class="si-actions">
+          <button class="btn btn-line" type="button" data-recipe-sync><i data-icon="refresh"></i>레시피 불러오기</button>
+        </div>
+      </header>
+
+      <section class="fr-add rc-add" aria-label="레시피 만들기">
+        <form class="add-bar" id="recipeAddForm" autocomplete="off">
+          <span class="add-ic"><i data-icon="pot"></i></span>
+          <label class="add-field">
+            <span class="add-label">레시피 만들기</span>
+            <input type="text" id="recipeAddInput" placeholder="예) 냉장고에 있는 재료로 레시피 만들어줘" aria-label="만들 레시피를 문장으로 입력">
+          </label>
+          <button class="btn btn-primary" type="submit"><i data-icon="spark"></i>만들기</button>
+        </form>
+        <div class="add-hints">
+          <span>이렇게 말해 보세요</span>
+          <button type="button" data-recipe-hint="냉장고에 있는 재료로 레시피 만들어줘">냉장고 재료로</button>
+          <button type="button" data-recipe-hint="소비기한이 임박한 재료로 반찬 레시피 만들어줘">임박 재료로 반찬</button>
+          <button type="button" data-recipe-hint="두부랑 양파로 된장찌개 레시피 만들어줘">재료 지정해서</button>
+        </div>
+        <div class="ai-result" id="recipeAddResult" hidden></div>
+      </section>
+
+      <div class="rc-grid" id="recipeGrid" aria-label="레시피 목록"></div>
+    </section>
+  </main>
+
+  <!-- ============ 공통 푸터 · 검색 · 모달 ============ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="f-brand"><span class="brand-mark" aria-hidden="true"></span><div><strong>냉장고 비서</strong><p>말로 관리하는 우리 집 냉장고</p></div></div>
+      <nav class="f-links" aria-label="바로가기"><a href="#home">홈</a><a href="#fridge">내 냉장고</a><a href="#recipe">레시피</a><button type="button" data-menu="guide">이용 가이드</button></nav>
+      <p class="f-meta">재료 정보는 서버에 저장된 데이터를 기준으로 보여드려요. 사진은 Unsplash의 대표 이미지예요.</p>
+    </div>
+  </footer>
+
+  <div class="palette" id="palette" hidden>
+    <div class="palette-backdrop" data-pclose></div>
+    <div class="palette-panel" role="dialog" aria-modal="true" aria-label="검색">
+      <div class="palette-input"><i data-icon="search"></i><input type="text" id="paletteInput" placeholder="재료 이름이나 분류로 검색" autocomplete="off" aria-label="검색어"><kbd>esc</kbd></div>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="하단 메뉴">
+    <a href="#home" data-nav="home"><i data-icon="home"></i>홈</a>
+    <a href="#fridge" data-nav="fridge"><i data-icon="fridge"></i>내 냉장고</a>
+    <a href="#recipe" data-nav="recipe"><i data-icon="pot"></i>레시피</a>
+  </nav>
+
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="상세 정보">
+      <button class="icon-btn modal-close" type="button" data-close aria-label="닫기" data-icon="x"></button>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- ============ 채팅 FAB · 플로팅 채팅창 ============ -->
+  <div class="chat-dock" id="chatDock" role="dialog" aria-label="냉장고 비서 채팅" hidden></div>
+  <button class="top-btn" id="topBtn" type="button" aria-label="맨 위로"><i data-icon="up"></i></button>
+  <button class="chat-fab" id="chatFab" type="button" aria-label="AI 비서 채팅 열기" aria-controls="chatDock" aria-expanded="false">
+    <span class="fab-ic fab-ic-chat"><i data-icon="chat"></i></span>
+    <span class="fab-ic fab-ic-close"><i data-icon="x"></i></span>
+  </button>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/ingredient.js"></script>
+  <script src="js/recipe.js"></script>
+  <script src="js/shell.js"></script>
+</body>
+</html>
