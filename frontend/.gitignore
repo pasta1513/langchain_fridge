@@ -1,0 +1,19 @@
+# 환경변수 / 비밀값
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 에디터
+.vscode/
+.idea/
+
+# 로그
+*.log
