@@ -1,8 +1,9 @@
+from routes import ingredient_route, recipe_route
 import uvicorn
 
 from fastapi import FastAPI
 
-from routes import ingredient_route, recipe_route, agent_route
+from routes import agent_route
 # from db.connection import Base, engine
 # import db.ingredient_model
 # import db.recipe_model

@@ -1,8 +1,9 @@
 import json
 
+from services import ingredient_service
 from fastapi import APIRouter, Query, HTTPException
 
-from services import ingredient_service, agent_service
+from services import agent_service
 from tool import ingredient_tools
 
 ingre_router = APIRouter(prefix='/ingre', tags=['Ingredient'])

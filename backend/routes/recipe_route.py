@@ -1,8 +1,9 @@
 import json
 
+from services import agent_service
 from fastapi import APIRouter, Query, HTTPException
 
-from services import recipe_service, agent_service
+from services import recipe_service
 from tool import recipe_tools
 
 recipe_router = APIRouter(prefix='/recipe', tags=['Recipe'])
